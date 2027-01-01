@@ -1196,7 +1196,8 @@ class TestDownloading(unittest.TestCase):
 
     def test_hub_error_is_not_found(self) -> None:
         for body, status in ((b'oops', HTTPStatus.INTERNAL_SERVER_ERROR),
-                             (b'not json', HTTPStatus.OK)):
+                             (b'not json', HTTPStatus.OK),
+                             (b'[' * 5000, HTTPStatus.OK)):
             with self.subTest(status=status, body=body):
                 self.server.clear_resolvers()
                 self.server.add_resolver(json_resolver('/springfiles', [], []))

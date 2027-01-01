@@ -54,6 +54,9 @@ static size_t WriteMemoryCallback(void* contents, size_t size, size_t nmemb, voi
 
 	const size_t realsize = size * nmemb;
 	std::string* res = static_cast<std::string*>(userp);
+	if (res->size() + realsize > 16 * 1024 * 1024) {  // Real ones are a few KiB.
+		return -1;
+	}
 	res->append((char*)contents, realsize);
 	return realsize;
 }
@@ -145,7 +148,7 @@ static bool isExpectedCategory(DownloadEnum::Category requested, DownloadEnum::C
 
 bool CHttpDownloader::ParseResult(const std::string& /*name*/, DownloadEnum::Category requested_cat,
                                   const std::string& json, std::list<IDownload*>& res)
-{
+try {
 	Json::Value result;  // will contains the root value after parsing.
 	Json::Reader reader;
 	const bool parsingSuccessful = reader.parse(json, result);
@@ -239,6 +242,9 @@ bool CHttpDownloader::ParseResult(const std::string& /*name*/, DownloadEnum::Cat
 	}
 	LOG_DEBUG("Parsed %zu results", res.size());
 	return true;
+} catch (const Json::Exception& ex) {  // e.g. when nested too deep
+	LOG_ERROR("Couldn't parse result: %s", ex.what());
+	return false;
 }
 
 // Asks one search service for the item and adds what it finds to res. Marks
