@@ -12,12 +12,15 @@ IOThreadPool::IOThreadPool(unsigned poolSize, unsigned workQueueSlots)
 	assert(poolSize > 0);
 	assert(workQueueSlots > 0);
 	threads.reserve(poolSize);
-	// sendQ and recvQ are not accessed under mutex, the vector can't resize.
+	// sendQ and recvQ are not accessed under mutex, so the vectors can't change
+	// once the first thread is running.
 	sendQ.reserve(poolSize);
 	recvQ.reserve(poolSize);
 	for (unsigned id = 0; id < poolSize; ++id) {
 		sendQ.emplace_back(workQueueSlots);
 		recvQ.emplace_back(workQueueSlots);
+	}
+	for (unsigned id = 0; id < poolSize; ++id) {
 		threads.emplace_back(&IOThreadPool::worker, this, id);
 	}
 }
