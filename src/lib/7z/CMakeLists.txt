@@ -64,3 +64,8 @@ set_target_properties(7zip PROPERTIES POSITION_INDEPENDENT_CODE ON)
 if(CMAKE_C_COMPILER_ID STREQUAL "GNU")
     target_compile_options(7zip PRIVATE -Wno-stringop-overflow)
 endif()
+
+# 7-Zip reads unaligned integers on purpose on CPUs that support it.
+if(PRD_SANITIZE MATCHES "undefined|alignment")
+    target_compile_options(7zip PRIVATE -fno-sanitize=alignment)
+endif()

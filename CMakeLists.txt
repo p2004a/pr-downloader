@@ -25,6 +25,15 @@ message(STATUS "PR-Downloader version: ${PR_DOWNLOADER_VERSION}")
 
 set(PRD_BINDIR "." CACHE PATH "Where to install pr-downloader binary.")
 
+set(PRD_SANITIZE "" CACHE STRING
+    "Sanitizers to build with, as in the -fsanitize= flag, e.g. address,undefined")
+if(PRD_SANITIZE)
+    # Applied globally so that the vendored libraries are covered too.
+    add_compile_options(-fsanitize=${PRD_SANITIZE} -fno-sanitize-recover=all
+                        -fno-omit-frame-pointer)
+    add_link_options(-fsanitize=${PRD_SANITIZE})
+endif()
+
 # Resolve dependencies.
 
 # Threads

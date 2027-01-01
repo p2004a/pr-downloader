@@ -426,6 +426,19 @@ def json_resolver(path: str,
     return resolver
 
 
+SANITIZER_EXIT_CODE = 86
+
+
+def sanitizer_env() -> dict[str, str]:
+    """Makes sanitizers exit with a code different from regular failures."""
+    env = {}
+    for name in ('ASAN_OPTIONS', 'LSAN_OPTIONS', 'TSAN_OPTIONS',
+                 'UBSAN_OPTIONS'):
+        options = [os.environ.get(name), f'exitcode={SANITIZER_EXIT_CODE}']
+        env[name] = ':'.join(o for o in options if o)
+    return env
+
+
 class TestDownloading(unittest.TestCase):
     pr_downloader_path: ClassVar[str]
     keep_temp_files: ClassVar[bool]
@@ -452,6 +465,7 @@ class TestDownloading(unittest.TestCase):
                     f'{self.rapid.base_url}/hub/search',
             }
             env.update(os.environ)
+            env.update(sanitizer_env())
             if self.coverage_profiles_path is not None:
                 env['LLVM_PROFILE_FILE'] = os.path.join(
                     self.coverage_profiles_path,
@@ -471,6 +485,9 @@ class TestDownloading(unittest.TestCase):
                                  stdout=out,
                                  timeout=10,
                                  env=env)
+            if res.returncode == SANITIZER_EXIT_CODE:
+                out.seek(0)
+                self.fail(out.read().decode(errors='replace'))
             return res.returncode
 
     def call_download(self,
@@ -491,6 +508,7 @@ class TestDownloading(unittest.TestCase):
             'PRD_HTTP_SEARCH_URL': f'{self.rapid.base_url}/springfiles '
                                    f'{self.rapid.base_url}/hub/search',
         })
+        run_env.update(sanitizer_env())
         run_env.update(env or {})
         dl_args = []
         for flag, names in (('--download-map', maps),
@@ -509,6 +527,7 @@ class TestDownloading(unittest.TestCase):
         output = res.stdout.decode(errors='replace')
         if self.keep_temp_files:
             print(output)
+        self.assertNotEqual(res.returncode, SANITIZER_EXIT_CODE, msg=output)
         return res.returncode, output
 
     def serve_file(self, subpath: str, contents: bytes) -> str:
