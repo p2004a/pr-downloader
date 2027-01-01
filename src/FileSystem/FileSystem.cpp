@@ -584,7 +584,7 @@ bool CFileSystem::extractEngine(const std::string& filename, const std::string& 
 	return true;
 }
 
-static bool isSafeArchiveEntryPath(const std::string& name)
+bool CFileSystem::isSafeRelativePath(const std::string& name)
 {
 	if (name.empty() || name[0] == '/' || name[0] == '\\') {
 		return false;
@@ -633,7 +633,7 @@ bool CFileSystem::extract(const std::string& filename, const std::string& dstdir
 		std::string name;
 		int size, mode;
 		archive->FileInfo(i, name, size, mode);
-		if (!isSafeArchiveEntryPath(name)) {
+		if (!isSafeRelativePath(name)) {
 			LOG_ERROR("Unsafe path in archive %s: %s", filename.c_str(), name.c_str());
 			delete archive;
 			return false;

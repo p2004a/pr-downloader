@@ -912,6 +912,42 @@ class TestDownloading(unittest.TestCase):
                                              use_streamer=True), 0)
                 self.assertTrue(self.verify_downloaded_rapid('testrepo:pkg:1'))
 
+    def test_rapid_cant_write_outside_of_writepath(self) -> None:
+        repo = self.rapid.add_repo('testrepo')
+        archive = repo.add_archive('pkg:1')
+        archive.add_file('a.txt', b'a')
+        self.rapid.save(self.serving_root)
+        base = self.rapid.base_url
+        versions = repo.get_contents()
+        sdp = archive.get_contents()
+        md5 = archive.get_md5()
+        outer = self.dest_root
+
+        # Serve both targets at the resolved paths so traversal would succeed if allowed.
+        try:
+            for name, repo_url, versions_gz, sdp_path in (
+                ('md5', f'{base}/evil',
+                 gzip.compress(
+                     f'testrepo:pkg:1,../../out/{md5},,pkg\n'.encode()),
+                 f'out/{md5}.sdp'),
+                ('repo url', f'{base}/x/../../../../evil', versions,
+                 f'evil/packages/{md5}.sdp'),
+            ):
+                with self.subTest(name), self.server.serve():
+                    self.dest_root = outer
+                    self.clear_dest_root()
+                    self.dest_root = os.path.join(outer, 'writepath')
+                    self.serve_file(
+                        'repos.gz',
+                        gzip.compress(f'testrepo,{repo_url},,\n'.encode()))
+                    self.serve_file('evil/versions.gz', versions_gz)
+                    self.serve_file(sdp_path, sdp)
+                    self.assertNotEqual(
+                        self.call_rapid_download('testrepo:pkg:1'), 0)
+                    self.assertEqual(os.listdir(outer), ['writepath'])
+        finally:
+            self.dest_root = outer
+
     def test_springfiles_miss_reports_not_found(self) -> None:
         springfiles: list[str] = []
         hub: list[str] = []

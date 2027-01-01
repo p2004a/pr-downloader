@@ -44,6 +44,7 @@ unsigned int intmin(int x, int y);
  * reates a path from an url, for example:
  * http://www.server.com/path/file.gz is translated to:
  * www.server.com\path\file.gz
+ * Fails for unsafe relative paths, as the path is used to store files.
  */
 bool urlToPath(const std::string& url, std::string& path);
 

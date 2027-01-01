@@ -151,6 +151,12 @@ public:
 	 */
 	static std::string EscapeFilename(const std::string& path);
 
+	/**
+	 * checks that a path from an untrusted source stays inside of the directory
+	 * it's appended to: it can't be empty, absolute or have any .. in it
+	 */
+	static bool isSafeRelativePath(const std::string& path);
+
 	static FILE* propen(const std::string& filename, const std::string& mode);
 
 #ifdef _WIN32

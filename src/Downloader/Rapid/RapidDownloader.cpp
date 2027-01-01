@@ -198,7 +198,7 @@ bool CRapidDownloader::UpdateReposGZ()
 	TRACE();
 	std::string tmp;
 	if (!urlToPath(reposgzurl, tmp)) {
-		LOG_ERROR("Invalid path: %s", tmp.c_str());
+		LOG_ERROR("Invalid path: %s", reposgzurl.c_str());
 		return false;
 	}
 	path = fileSystem->getSpringDir() + PATH_DELIMITER + "rapid" + PATH_DELIMITER + tmp;

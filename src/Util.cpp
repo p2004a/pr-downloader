@@ -79,11 +79,15 @@ bool urlToPath(const std::string& url, std::string& path)
 {
 	size_t pos = url.find("//");
 	if (pos == std::string::npos) {  // not found
-		LOG_ERROR("urlToPath failed: %s", path.c_str());
+		LOG_ERROR("urlToPath failed: %s", url.c_str());
 		return false;
 	}
 	path = url.substr(pos + 2);
-	pos = path.find("/", pos + 1);
+	if (!CFileSystem::isSafeRelativePath(path)) {
+		LOG_ERROR("Unsafe path in url: %s", url.c_str());
+		return false;
+	}
+	pos = path.find("/");
 	while (pos != std::string::npos) {  // replace / with "\\"
 		path.replace(pos, 1, 1, PATH_DELIMITER);
 		pos = path.find("/", pos + 1);

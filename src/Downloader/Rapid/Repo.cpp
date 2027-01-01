@@ -23,7 +23,10 @@ CRepo::CRepo(const std::string& repourl, const std::string& _shortname, CRapidDo
 IDownload* CRepo::getDownload()
 {
 	std::string tmp;
-	urlToPath(repourl, tmp);
+	if (!urlToPath(repourl, tmp)) {
+		LOG_ERROR("Ignoring repo %s with invalid url", shortname.c_str());
+		return nullptr;
+	}
 	LOG_DEBUG("%s", tmp.c_str());
 	tmpFile = fileSystem->getSpringDir() + PATH_DELIMITER + "rapid" + PATH_DELIMITER + tmp +
 	          PATH_DELIMITER + "versions.gz";
@@ -37,6 +40,12 @@ IDownload* CRepo::getDownload()
 	dl->useETags = true;
 	dl->addMirror(repourl + "/versions.gz");
 	return dl;
+}
+
+// The md5 ends up in file paths and URLs, so nothing else can be let through.
+static bool isMD5(const std::string& str)
+{
+	return str.size() == 32 && str.find_first_not_of("0123456789abcdef") == std::string::npos;
 }
 
 bool CRepo::parse()
@@ -83,6 +92,11 @@ bool CRepo::parse()
 			gzclose(fp);
 			fclose(f);
 			return false;
+		}
+
+		if (!isMD5(items[1])) {
+			LOG_ERROR("Ignoring package with invalid md5: %s", line.c_str());
+			continue;
 		}
 
 		// create new repo from url

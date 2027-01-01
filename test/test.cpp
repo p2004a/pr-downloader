@@ -27,6 +27,23 @@ BOOST_AUTO_TEST_CASE(EscapeFilenameTest)
 	BOOST_CHECK("abC123" == CFileSystem::EscapeFilename("abC123"));
 }
 
+BOOST_AUTO_TEST_CASE(UrlToPathTest)
+{
+	const std::string sep(1, PATH_DELIMITER);
+	std::string path;
+	BOOST_CHECK(urlToPath("https://example.com:80/repo/repos.gz", path));
+	BOOST_CHECK_EQUAL(path, "example.com-80" + sep + "repo" + sep + "repos.gz");
+	BOOST_CHECK(urlToPath("https://a.co/x", path));
+	BOOST_CHECK_EQUAL(path, "a.co" + sep + "x");
+	BOOST_CHECK(urlToPath("https://example.com/a..b/", path));
+
+	for (const char* url :
+	     {"example.com", "https://", "https:///etc", "https://..", "https://example.com/../../x",
+	      "https://example.com/a/..", "https://example.com/..\\x"}) {
+		BOOST_CHECK_MESSAGE(!urlToPath(url, path), url);
+	}
+}
+
 BOOST_AUTO_TEST_CASE(HashGzipTest)
 {
 	// Uncompressed output is:

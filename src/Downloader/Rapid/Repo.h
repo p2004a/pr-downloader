@@ -15,7 +15,7 @@ public:
 	CRepo(const std::string& repourl, const std::string& shortname, CRapidDownloader* rapid);
 
 	/**
-	 * returns download for a repo file
+	 * returns download for a repo file, nullptr when there is nothing to download
 	 */
 	IDownload* getDownload();
 
