@@ -13,9 +13,11 @@
 #include "ZipArchive.h"
 
 #include <array>
+#include <cinttypes>
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
+#include <ctime>
 #include <filesystem>
 #include <limits>
 #include <memory>
@@ -446,33 +448,13 @@ bool CFileSystem::isOlder(const std::string& filename, int secs)
 {
 	if (secs <= 0)
 		return true;
-	struct stat sb;
-	if (stat(filename.c_str(), &sb) < 0) {
+	const int64_t mtime = getFileTimestamp(filename);
+	if (mtime < 0) {
 		return true;
 	}
-#ifdef _WIN32
-	SYSTEMTIME pTime;
-	FILETIME pFTime;
-	GetSystemTime(&pTime);
-	SystemTimeToFileTime(&pTime, &pFTime);
-	const time_t t = FiletimeToTimestamp(pFTime);
-	LOG_DEBUG("%s is %d seconds old, redownloading at %d", filename.c_str(), (int)(t - sb.st_ctime),
-	          secs);
-	return (t < sb.st_ctime + secs);
-
-#else
-	time_t t;
-	time(&t);
-	struct tm lt;
-	localtime_r(&sb.st_mtime, &lt);
-
-	const time_t filetime = mktime(&lt);
-	const double diff = difftime(t, filetime);
-
-	LOG_DEBUG("checking time: %s  %.0fs >  %ds res: %d", filename.c_str(), diff, secs,
-	          (bool)(diff > secs));
-	return (diff > secs);
-#endif
+	const int64_t age = static_cast<int64_t>(std::time(nullptr)) - mtime;
+	LOG_DEBUG("%s is %" PRId64 " seconds old, redownloading at %d", filename.c_str(), age, secs);
+	return age > secs;
 }
 
 bool CFileSystem::fileExists(const std::string& path)
