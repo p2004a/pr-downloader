@@ -227,7 +227,7 @@ bool DownloadGetConfig(CONFIG type, const void** value)
 
 bool DownloadAdd(unsigned int id)
 {
-	if (id > searchres.size()) {
+	if (id >= searchres.size()) {
 		LOG_ERROR("%s Invalid id %d", __FUNCTION__, id);
 		return false;
 	}
@@ -295,11 +295,11 @@ int DownloadStart()
 	uint64_t dlsize = 0;
 	for (it = downloads.begin(); it != downloads.end(); ++it) {
 		IDownload* dl = GetIDownloadByID(searchres, *it);
-		if (dl->size > 0) {
-			dlsize += dl->size;
-		}
 		if (dl == nullptr) {
 			continue;
+		}
+		if (dl->size > 0) {
+			dlsize += dl->size;
 		}
 		dls.push_back(dl);
 	}
