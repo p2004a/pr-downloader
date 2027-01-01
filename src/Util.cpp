@@ -58,7 +58,7 @@ int gzip_str(const char* in, const int inlen, char* out, int* outlen)
 	return Z_OK;
 }
 
-unsigned int parse_int32(unsigned char c[4])
+unsigned int parse_int32(const unsigned char c[4])
 {
 	unsigned int i = 0;
 	i = c[0] << 24 | i;

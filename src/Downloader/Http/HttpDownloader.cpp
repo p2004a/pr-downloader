@@ -221,7 +221,7 @@ bool CHttpDownloader::ParseResult(const std::string& /*name*/, const std::string
 		}
 		res.push_back(dl);
 	}
-	LOG_DEBUG("Parsed %d results", res.size());
+	LOG_DEBUG("Parsed %zu results", res.size());
 	return true;
 }
 
@@ -597,7 +597,7 @@ static bool processMessages(CURLM* curlm, std::vector<DownloadData*>* to_retry, 
 					to_retry->push_back(data);
 				}
 
-				LOG_ERROR("CURL error(%d:%d): %s %d (%s)%s", msg->msg, msg->data.result,
+				LOG_ERROR("CURL error(%d:%d): %s %ld (%s)%s", msg->msg, msg->data.result,
 				          curl_easy_strerror(msg->data.result), http_code, data->mirror.c_str(),
 				          retry ? ", will retry" : ", aborting");
 
@@ -624,8 +624,8 @@ bool computeRetry(DownloadData* data)
 		return false;
 	}
 	if (data->retry_after_from_server > 30s) {
-		LOG_ERROR("Server asked us to retry after %ds which is longer then max of 30s, aborting",
-		          data->retry_after_from_server.count());
+		LOG_ERROR("Server asked us to retry after %llds which is longer then max of 30s, aborting",
+		          static_cast<long long>(data->retry_after_from_server.count()));
 		return false;
 	}
 	auto backoff = retryAfter(data->retry_num, 100ms, 5s);

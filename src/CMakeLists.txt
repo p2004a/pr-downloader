@@ -38,6 +38,10 @@ target_include_directories(pr-downloader
         ${pr-downloader_SOURCE_DIR}/src
 )
 
+if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+    target_compile_options(pr-downloader PRIVATE -Wformat -Werror=format-security)
+endif()
+
 set_source_files_properties(Version.cpp PROPERTIES COMPILE_DEFINITIONS "PR_DOWNLOADER_VERSION=${PR_DOWNLOADER_VERSION}")
 
 target_link_libraries(pr-downloader

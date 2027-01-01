@@ -33,7 +33,7 @@ int gzip_str(const char* in, const int inlen, char* out, int* outlen);
 /**
  * parses an int, read from file or network
  */
-unsigned int parse_int32(unsigned char c[4]);
+unsigned int parse_int32(const unsigned char c[4]);
 
 /**
  * returns minimum

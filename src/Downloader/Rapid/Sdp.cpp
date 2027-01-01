@@ -317,7 +317,7 @@ static size_t write_streamed_data(const void* buf, size_t size, size_t nmemb, CS
 			buf_pos += skipped;
 		}
 		if (sdp.skipped < LENGTH_SIZE) {
-			LOG_DEBUG("packed end, skipped: %d, bytes left: %d", sdp.skipped, buf_end - buf_pos);
+			LOG_DEBUG("packed end, skipped: %u, bytes left: %td", sdp.skipped, buf_end - buf_pos);
 			assert(buf_pos == buf_end);
 			break;
 		}
@@ -379,7 +379,7 @@ bool CSdp::downloadStream()
 
 	CURLcode res;
 	LOG_INFO("Using rapid");
-	LOG_INFO(downloadUrl.c_str());
+	LOG_INFO("%s", downloadUrl.c_str());
 
 	curl_easy_setopt(curlw.GetHandle(), CURLOPT_URL, downloadUrl.c_str());
 

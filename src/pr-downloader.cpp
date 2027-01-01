@@ -202,7 +202,7 @@ bool DownloadSetConfig(CONFIG type, const void* value)
 			std::string path((const char*)value);
 			fileSystem->setWritePath(path);
 			path = fileSystem->getSpringDir();
-			LOG_INFO("Free disk space: %d MB", CFileSystem::getMBsFree(path));
+			LOG_INFO("Free disk space: %" PRIu64 " MB", CFileSystem::getMBsFree(path));
 			return true;
 		}
 		case CONFIG_FETCH_DEPENDS:

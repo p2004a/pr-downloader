@@ -256,7 +256,7 @@ static bool ParseFD(FILE* f, const std::string& path, std::list<CRepo>& repos,
 		LOG_ERROR("Broken %s: %d", path.c_str(), i);
 		return false;
 	}
-	LOG_INFO("Found %d repos in %s", repos.size(), path.c_str());
+	LOG_INFO("Found %zu repos in %s", repos.size(), path.c_str());
 	return true;
 }
 

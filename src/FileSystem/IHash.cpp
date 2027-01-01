@@ -66,7 +66,7 @@ bool IHash::Set(const std::string& hash)
 		return false;
 	}
 	if (hash.size() % 2 != 0) {
-		LOG_ERROR("IHash::Set(): buffer%2  != 0");
+		LOG_ERROR("IHash::Set(): buffer%%2  != 0");
 		return false;
 	}
 	for (unsigned i = 0; i < hash.size() / 2; i++) {

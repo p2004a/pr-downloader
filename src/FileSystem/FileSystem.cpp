@@ -521,7 +521,8 @@ bool CFileSystem::dumpSDP(const std::string& filename)
 	HashMD5 md5;
 	for (const FileData& fd : files) {
 		md5.Set(fd.md5, sizeof(fd.md5));
-		LOG_INFO("%s %.8X %8d %s", md5.toString().c_str(), fd.crc32, fd.size, fd.name.c_str());
+		LOG_INFO("%s %.8X %8u %s", md5.toString().c_str(), parse_int32(fd.crc32), fd.size,
+		         fd.name.c_str());
 	}
 	return true;
 }

@@ -18,11 +18,18 @@ enum L_LEVEL {
 	L_DEBUG = 5,
 };
 
+#if defined(__GNUC__) || defined(__clang__)
+#define PRD_PRINTF_FORMAT(format_idx, args_idx) \
+	__attribute__((format(printf, format_idx, args_idx)))
+#else
+#define PRD_PRINTF_FORMAT(format_idx, args_idx)
+#endif
+
 /**
  * plain log output
  */
 extern void L_LOG(const char* fileName, int line, const char* funcName, L_LEVEL level,
-                  const char* format, ...);
+                  const char* format, ...) PRD_PRINTF_FORMAT(5, 6);
 
 #define LOG(...) L_LOG(__FILE__, __LINE__, __FUNCTION__, L_RAW, __VA_ARGS__)
 
