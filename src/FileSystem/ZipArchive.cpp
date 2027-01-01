@@ -43,10 +43,10 @@ CZipArchive::CZipArchive(const std::string& archiveName)
 		fd.size = info.uncompressed_size;
 		fd.origName = fName;
 		fd.crc = info.crc;
-		fd.mode = 0755;
-		if (info.external_fa > 0) {
-			fd.mode = info.external_fa >> 16;
-		}
+		// Keep only the executable bit so archives can't set setuid or
+		// world-writable modes; default to 0755 when no Unix mode is stored.
+		const unsigned int mode = info.external_fa >> 16;
+		fd.mode = (mode == 0 || (mode & 0111) != 0) ? 0755 : 0644;
 		fileData.push_back(std::move(fd));
 		//		lcNameIndex[fLowerName] = fileData.size() - 1;
 	}
