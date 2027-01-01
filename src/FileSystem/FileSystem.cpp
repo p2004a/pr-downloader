@@ -483,19 +483,6 @@ bool CFileSystem::removeFile(const std::string& path)
 	return res;
 }
 
-bool CFileSystem::removeDir(const std::string& path)
-{
-#ifdef _WIN32
-	const bool res = _wrmdir(s2ws(path).c_str()) == 0;
-#else
-	const bool res = rmdir(path.c_str()) == 0;
-#endif
-	if (!res) {
-		LOG_ERROR("Couldn't delete dir %s: %s", path.c_str(), strerror(errno));
-	}
-	return res;
-}
-
 bool CFileSystem::dumpSDP(const std::string& filename)
 {
 	std::vector<FileData> files;
@@ -566,8 +553,6 @@ bool CFileSystem::extractEngine(const std::string& filename, const std::string& 
 		LOG_DEBUG("Failed to extract %s %s", filename.c_str(), output.c_str());
 		return false;
 	}
-	if (portableDownload)
-		return true;
 	const std::string cfg = output + PATH_DELIMITER + "springsettings.cfg";
 	if (fileExists(cfg)) {
 		return removeFile(cfg);
@@ -702,26 +687,6 @@ std::string CFileSystem::DirName(const std::string& path)
 		return path;
 	}
 }
-
-#ifdef _WIN32
-time_t CFileSystem::FiletimeToTimestamp(const _FILETIME& time)
-{
-	LARGE_INTEGER date, adjust;
-	date.HighPart = time.dwHighDateTime;
-	date.LowPart = time.dwLowDateTime;
-	adjust.QuadPart = 11644473600000 * 10000;
-	date.QuadPart -= adjust.QuadPart;
-	return (date.QuadPart / 10000000);
-}
-
-void CFileSystem::TimestampToFiletime(const time_t t, _FILETIME& pft)
-{
-	LONGLONG ll;
-	ll = Int32x32To64(t, 10000000) + 116444736000000000;
-	pft.dwLowDateTime = (DWORD)ll;
-	pft.dwHighDateTime = ll >> 32;
-}
-#endif
 
 std::string CFileSystem::EscapeFilename(const std::string& str)
 {

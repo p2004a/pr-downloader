@@ -8,7 +8,6 @@
 #include "Logger.h"
 
 CZipArchive::CZipArchive(const std::string& archiveName)
-	: IArchive(archiveName)
 {
 	zip = unzOpen(archiveName.c_str());
 	if (!zip) {
@@ -42,13 +41,11 @@ CZipArchive::CZipArchive(const std::string& archiveName)
 		}
 		fd.size = info.uncompressed_size;
 		fd.origName = fName;
-		fd.crc = info.crc;
 		// Keep only the executable bit so archives can't set setuid or
 		// world-writable modes; default to 0755 when no Unix mode is stored.
 		const unsigned int mode = info.external_fa >> 16;
 		fd.mode = (mode == 0 || (mode & 0111) != 0) ? 0755 : 0644;
 		fileData.push_back(std::move(fd));
-		//		lcNameIndex[fLowerName] = fileData.size() - 1;
 	}
 }
 
@@ -59,11 +56,6 @@ CZipArchive::~CZipArchive()
 	}
 }
 
-bool CZipArchive::IsOpen() const
-{
-	return zip != nullptr;
-}
-
 unsigned int CZipArchive::NumFiles() const
 {
 	return fileData.size();
@@ -71,18 +63,9 @@ unsigned int CZipArchive::NumFiles() const
 
 void CZipArchive::FileInfo(unsigned int fid, std::string& name, int& size, int& mode) const
 {
-	//	assert(IsFileId(fid));
-
 	name = fileData[fid].origName;
 	size = fileData[fid].size;
 	mode = fileData[fid].mode;
-}
-
-unsigned int CZipArchive::GetCrc32(unsigned int fid)
-{
-	//	assert(IsFileId(fid));
-
-	return fileData[fid].crc;
 }
 
 // To simplify things, files are always read completely into memory from
@@ -94,8 +77,6 @@ bool CZipArchive::GetFile(unsigned int fid, std::vector<unsigned char>& buffer)
 	if (!zip || fid >= fileData.size()) {
 		return false;
 	}
-	//	assert(IsFileId(fid));
-
 	if (unzGoToFilePos(zip, &fileData[fid].fp) != UNZ_OK) {
 		return false;
 	}

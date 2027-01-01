@@ -4,7 +4,6 @@
 
 #include <cstdint>
 #include <filesystem>
-#include <list>
 #include <optional>
 #include <string>
 #include <vector>
@@ -12,14 +11,6 @@
 #include "FileData.h"
 #include "HashMD5.h"
 #include "IHash.h"
-
-class SRepository;
-class CRepo;
-class IDownload;
-
-#ifdef _WIN32
-struct _FILETIME;
-#endif
 
 #define IO_BUF_SIZE 4096
 
@@ -100,20 +91,6 @@ public:
 	 */
 	static bool fileExists(const std::string& filename);
 	/**
-	 *
-	 *	parses the bencoded torrent data, strucutre is like this:
-	 *	dict {
-	 *		info => dict {
-	 *			length => int = 21713638
-	 *			name => str = ba750.sdz (len = 9)
-	 *			piece length => int = 262144
-	 *			pieces => str = <sha1 checksums>
-	 *		}
-	 *	}
-	 *
-	 */
-	bool parseTorrent(const char* data, int size, IDownload* dl);
-	/**
 	 * dumps info about the given .sdp
 	 */
 	bool dumpSDP(const std::string& filename);
@@ -131,10 +108,6 @@ public:
 	bool extractEngine(const std::string& filename, const std::string& version,
 	                   const std::string& platform);
 	bool setWritePath(const std::string& path);
-	void setEnginePortableDownload(const bool portable)
-	{
-		portableDownload = portable;
-	}
 
 	/**
 	 * returns full filename for pool file from md5
@@ -159,13 +132,7 @@ public:
 
 	static FILE* propen(const std::string& filename, const std::string& mode);
 
-#ifdef _WIN32
-	time_t FiletimeToTimestamp(const _FILETIME& time);
-	void TimestampToFiletime(const time_t t, _FILETIME& pft);
-#endif
-
 	static bool removeFile(const std::string& path);
-	static bool removeDir(const std::string& path);
 
 	/**
 	 * returns the directory for the path, i.e: dir/filename -> dir
@@ -181,9 +148,6 @@ public:
 	static int dupFileFD(FILE* f);
 
 private:
-	bool portableDownload = false;
-	std::list<FileData> mods;
-	bool parse_repository_line(char* str, SRepository* repository, int size);
 	std::string springdir;
 };
 

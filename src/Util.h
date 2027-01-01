@@ -3,21 +3,12 @@
 #pragma once
 
 #define HTTP_SEARCH_URL "https://springfiles.springrts.com/json.php"
-#define MAX_PARALLEL_DOWNLOADS 10
 
 #include <optional>
 #include <stdexcept>
 #include <string>
 #include <unordered_map>
 #include <vector>
-
-class FileData;
-
-/**
- * creates a url from fileinfo, for example
- * <path>/<first2chars of md5>/<last 30 chars of md5>.gz
- */
-std::string getUrl(const FileData* info, const std::string& path);
 
 /**
  * tokenizes a string into a vector split by c

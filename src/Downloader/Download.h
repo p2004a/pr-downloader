@@ -85,7 +85,6 @@ public:
 	void updateProgress(uint64_t progress);
 	std::string version;
 
-	bool validateTLS = true;
 	bool noCache = false;
 	bool useETags = false;
 

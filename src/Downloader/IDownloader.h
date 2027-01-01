@@ -62,7 +62,6 @@ public:
 	 */
 	static void freeResult(std::list<IDownload*>& list);
 
-	virtual bool setOption(const std::string& key, const std::string& value);
 	static void setProcessUpdateListener(IDownloaderProcessUpdateListener l);
 
 private:

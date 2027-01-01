@@ -71,7 +71,6 @@ public:
 	unsigned int file_pos = 0;
 	unsigned int skipped = 0;
 	unsigned char cursize_buf[LENGTH_SIZE];
-	unsigned int cursize = 0;
 
 private:
 	/**
@@ -86,7 +85,6 @@ private:
 	 */
 	bool filterDownloaded(std::unordered_set<std::string> const& downloaded_md5);
 
-	void parse();
 	/**
 	 * download files streamed
 	 *

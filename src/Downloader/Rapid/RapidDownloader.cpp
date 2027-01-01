@@ -21,9 +21,6 @@
 #include <unordered_set>
 #include <zlib.h>
 
-#ifndef _WIN32
-#include <regex.h>
-#endif
 #undef min
 #undef max
 
@@ -167,29 +164,6 @@ bool CRapidDownloader::download(std::list<IDownload*>& downloads, int /*max_para
 bool CRapidDownloader::match_download_name(const std::string& str1, const std::string& str2)
 {
 	return str2 == "" || str2 == "*" || str1 == str2;
-	// FIXME: add regex support for win32
-	/*
-  #ifndef _WIN32
-	      regex_t regex;
-	      if (regcomp(&regex, str2.c_str(), 0)==0) {
-	              int res=regexec(&regex, str1.c_str(),0, nullptr, 0 );
-	              regfree(&regex);
-	              if (res==0) {
-	                      return true;
-	              }
-	      }
-  #endif
-  */
-}
-
-bool CRapidDownloader::setOption(const std::string& key, const std::string& value)
-{
-	LOG_INFO("setOption %s = %s", key.c_str(), value.c_str());
-	if (key == "masterurl") {
-		reposgzurl = value;
-		return true;
-	}
-	return IDownloader::setOption(key, value);
 }
 
 bool CRapidDownloader::UpdateReposGZ()

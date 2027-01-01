@@ -393,10 +393,6 @@ static bool setupDownload(CURLM* curlm, DownloadData* piece)
 	if (piece->download->noCache) {
 		piece->curlw->AddHeader("Cache-Control: no-cache");
 	}
-	if (!piece->download->validateTLS) {
-		LOG_DEBUG("Not Validating TLS");
-		curl_easy_setopt(curle, CURLOPT_SSL_VERIFYPEER, 0);
-	}
 
 	if (piece->download->useETags) {
 		if (auto etag = getETag(piece->download->name); etag) {

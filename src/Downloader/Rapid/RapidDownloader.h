@@ -33,8 +33,6 @@ public:
 	 */
 	bool download(std::list<IDownload*>& downloads, int max_parallel = 10) override;
 
-	bool setOption(const std::string& key, const std::string& value) override;
-
 	void addRemoteSdp(CSdp&& dsp);
 	/**
 	 * removes all sdps that were added from the repo with given url

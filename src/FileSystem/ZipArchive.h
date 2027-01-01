@@ -17,11 +17,8 @@ public:
 	explicit CZipArchive(const std::string& archiveName);
 	virtual ~CZipArchive();
 
-	virtual bool IsOpen() const;
-
 	virtual unsigned int NumFiles() const override;
 	virtual void FileInfo(unsigned int fid, std::string& name, int& size, int& mode) const override;
-	virtual unsigned int GetCrc32(unsigned int fid);
 	bool GetFile(unsigned int fid, std::vector<unsigned char>& buffer) override;
 
 protected:
@@ -31,10 +28,7 @@ protected:
 		unz_file_pos fp;
 		int size;
 		std::string origName;
-		unsigned int crc;
 		int mode;
 	};
 	std::vector<FileData> fileData;
-
-	// virtual bool GetFileImpl(unsigned int fid, std::vector<boost::uint8_t>& buffer);
 };

@@ -11,7 +11,6 @@
 
 #include "IOThreadPool.h"
 
-class Mirror;
 class IDownload;
 class CurlWrapper;
 

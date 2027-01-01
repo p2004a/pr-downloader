@@ -114,8 +114,7 @@ static inline const char* GetErrorStr(int err)
 }
 
 CSevenZipArchive::CSevenZipArchive(const std::string& name)
-	: IArchive(name)
-	, allocImp({SzAlloc, SzFree})
+	: allocImp({SzAlloc, SzFree})
 	, allocTempImp({SzAllocTemp, SzFreeTemp})
 {
 	constexpr const size_t kInputBufSize = (size_t)1 << 18;
