@@ -318,7 +318,7 @@ class HTTPHandler(http.server.SimpleHTTPRequestHandler):
             out.append(struct.pack('>I', len(data)))
             out.append(data)
 
-        result = b''.join(out)
+        result = b''.join(out)[:self.server.streamer_bytes_limit]
 
         self.send_response(HTTPStatus.OK, "Ok")
         self.send_header('Content-Type', 'application/octet-stream')
@@ -333,6 +333,7 @@ Resolver = Callable[[HTTPHandler], tuple[bool, Optional[BinaryIO]]]
 class TestingHTTPServer(http.server.ThreadingHTTPServer):
     directory: str
     rapid: Optional[RapidRoot]
+    streamer_bytes_limit: Optional[int]
     _resolvers: list[Resolver]
     _resolver_locks: list[threading.Lock]
 
@@ -341,6 +342,7 @@ class TestingHTTPServer(http.server.ThreadingHTTPServer):
         self._resolvers = []
         self._resolver_locks = []
         self.rapid = None
+        self.streamer_bytes_limit = None
         super().__init__(('localhost', 0), self.create_handler)
 
     def create_handler(self, request: bytes, client_address: tuple[str, int],
@@ -888,20 +890,27 @@ class TestDownloading(unittest.TestCase):
             self.assertEqual(self.call_rapid_download('repo:pkg'), 0)
             self.assertTrue(visited_file)
 
-    # TODO(marekr): Fix bugs that are being reproduced by the tests below.
+    def test_streamer_interrupted_download_recovers(self) -> None:
+        repo = self.rapid.add_repo('testrepo')
+        archive = repo.add_archive('pkg:1')
+        file = archive.add_file('a.txt', b'a')
+        archive.add_file('b.txt', b'aa')
+        self.rapid.save(self.serving_root)
+        first_file_size = 4 + len(file.get_contents())
 
-    # def test_streamer_not_returning_all_files_fails(self) -> None:
-    #     repo = self.rapid.add_repo('testrepo')
-    #     archive = repo.add_archive('pkg:1')
-    #     archive.add_file('a.txt', b'a')
-    #     archive.add_file('b.txt', b'aa')
-    #     self.rapid.save(self.serving_root)
-
-    #     del archive.files['b.txt']
-
-    #     with self.server.serve():
-    #         self.assertNotEqual(
-    #             self.call_rapid_download('testrepo:pkg:1'), 0)
+        # Nothing, part of the length, part of the file, only the first file.
+        for limit in (0, 2, first_file_size - 1, first_file_size):
+            with self.subTest(limit=limit), self.server.serve():
+                self.clear_dest_root()
+                self.server.streamer_bytes_limit = limit
+                self.assertNotEqual(
+                    self.call_rapid_download('testrepo:pkg:1',
+                                             use_streamer=True), 0)
+                self.server.streamer_bytes_limit = None
+                self.assertEqual(
+                    self.call_rapid_download('testrepo:pkg:1',
+                                             use_streamer=True), 0)
+                self.assertTrue(self.verify_downloaded_rapid('testrepo:pkg:1'))
 
     def test_springfiles_miss_reports_not_found(self) -> None:
         springfiles: list[str] = []

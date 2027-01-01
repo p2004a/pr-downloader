@@ -9,7 +9,8 @@ class CFile
 {
 public:
 	/**
-	 * general file abstraction for writing files.
+	 * general file abstraction for writing files. A file that wasn't closed
+	 * with Close() is discarded.
 	 */
 	~CFile();
 	/**

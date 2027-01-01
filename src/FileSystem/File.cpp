@@ -13,7 +13,7 @@
 
 CFile::~CFile()
 {
-	Close();
+	Close(/*discard=*/true);
 }
 
 bool CFile::Close(bool discard)
@@ -21,12 +21,17 @@ bool CFile::Close(bool discard)
 	if (handle == nullptr)
 		return true;
 
-	fclose(handle);
+	const bool closed = fclose(handle) == 0;
 	handle = nullptr;
 
 	if (discard) {
 		fileSystem->removeFile(tmpfile);
 		return true;
+	}
+	if (!closed) {
+		LOG_ERROR("Error closing %s: %s", tmpfile.c_str(), strerror(errno));
+		fileSystem->removeFile(tmpfile);
+		return false;
 	}
 	// delete possible existing destination file
 	if (fileSystem->fileExists(filename) && !fileSystem->removeFile(filename)) {

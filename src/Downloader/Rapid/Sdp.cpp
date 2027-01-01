@@ -1,5 +1,6 @@
 /* This file is part of pr-downloader (GPL v2 or later), see the LICENSE file */
 
+#include <algorithm>
 #include <cstdlib>
 #include <curl/curl.h>
 #include <errno.h>
@@ -220,7 +221,12 @@ static bool OpenNextFile(CSdp& sdp)
 		LOG_ERROR("couldn't open %s", fd.name.c_str());
 		return false;
 	}
-	sdp.file_handle->Open(sdp.file_name);
+	if (!sdp.file_handle->Open(sdp.file_name)) {
+		sdp.file_handle = nullptr;
+		return false;
+	}
+	sdp.file_hash = std::make_unique<HashGzip>(std::make_unique<HashMD5>());
+	sdp.file_hash->Init();
 	sdp.file_pos = 0;
 	return true;
 }
@@ -242,15 +248,15 @@ static int GetLength(CSdp& sdp, const char* const buf_pos, const char* const buf
 	return toskip;
 }
 
-static void SafeCloseFile(CSdp& sdp)
+// Closes the open file; moves it to the pool only if !discard.
+static bool CloseFile(CSdp& sdp, bool discard)
 {
-	if (sdp.file_handle == nullptr)
-		return;
-
-	sdp.file_handle->Close();
+	const bool ok = sdp.file_handle == nullptr || sdp.file_handle->Close(discard);
 	sdp.file_handle = nullptr;
+	sdp.file_hash = nullptr;
 	sdp.file_pos = 0;
 	sdp.skipped = 0;
+	return ok;
 }
 
 static int WriteData(CSdp& sdp, const char* const buf_pos, const char* const buf_end)
@@ -269,14 +275,17 @@ static int WriteData(CSdp& sdp, const char* const buf_pos, const char* const buf
 	if (!sdp.file_handle->Write(buf_pos, towrite)) {
 		return -1;
 	}
+	sdp.file_hash->Update(buf_pos, towrite);
 	sdp.file_pos += towrite;
 
 	// file finished -> next file
 	if (sdp.file_pos >= fd.compsize) {
-		SafeCloseFile(sdp);
-		if (!fileSystem->fileIsValid(&fd, sdp.file_name.c_str())) {
+		sdp.file_hash->Final();
+		const bool valid = sdp.file_hash->compare(fd.md5, sizeof(fd.md5));
+		if (!valid) {
 			LOG_ERROR("File is broken?!: %s", sdp.file_name.c_str());
-			fileSystem->removeFile(sdp.file_name.c_str());
+		}
+		if (!CloseFile(sdp, /*discard=*/!valid) || !valid) {
 			return -1;
 		}
 		++sdp.list_it;
@@ -386,7 +395,7 @@ bool CSdp::downloadStream()
 
 	curl_easy_setopt(curlw.GetHandle(), CURLOPT_URL, downloadUrl.c_str());
 
-	SafeCloseFile(*this);
+	CloseFile(*this, /*discard=*/true);
 
 	list_it = files.begin();
 	file_name = "";
@@ -418,14 +427,20 @@ bool CSdp::downloadStream()
 
 	res = curl_easy_perform(curlw.GetHandle());
 
-	SafeCloseFile(*this);
+	// Anything still in progress means that the response was cut.
+	const bool complete =
+		file_handle == nullptr && skipped == 0 &&
+		std::none_of(list_it, files.end(), [](const FileData& fd) { return fd.download; });
+	CloseFile(*this, /*discard=*/true);
 
-	/* always cleanup */
 	if (res != CURLE_OK) {
 		LOG_ERROR("Curl error: %s", curl_easy_strerror(res));
 		return false;
 	}
-
+	if (!complete) {
+		LOG_ERROR("Streamer didn't send all requested files");
+		return false;
+	}
 
 	return true;
 }

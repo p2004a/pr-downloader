@@ -13,6 +13,7 @@
 
 class IDownload;
 class CFile;
+class HashGzip;
 
 class CSdp
 {
@@ -64,6 +65,7 @@ public:
 	std::vector<FileData>::iterator list_it;
 	std::vector<FileData> files;  // list with all files of an sdp
 	std::unique_ptr<CFile> file_handle;
+	std::unique_ptr<HashGzip> file_hash;
 	std::string file_name;
 
 	unsigned int file_pos = 0;
