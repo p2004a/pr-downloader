@@ -210,9 +210,10 @@ static bool OpenNextFile(CSdp& sdp)
 	FileData& fd = *(sdp.list_it);
 
 	fd.compsize = parse_int32(sdp.cursize_buf);
-	// LOG_DEBUG("Read length of %d, uncompressed size from sdp: %d", fd.compsize, fd.size);
-	assert(fd.size + 5000 >=
-	       fd.compsize);  // compressed file should be smaller than uncompressed file
+	if (fd.compsize == 0) {  // .gz are always > 0
+		LOG_ERROR("Streamer sent an empty file for %s", fd.name.c_str());
+		return false;
+	}
 
 	fileMd5.Set(fd.md5, sizeof(fd.md5));
 	sdp.file_name = fileSystem->getPoolFilename(fileMd5.toString());
@@ -263,11 +264,7 @@ static int WriteData(CSdp& sdp, const char* const buf_pos, const char* const buf
 {
 	// minimum of bytes to write left in file and bytes to write left in buf
 	const FileData& fd = *(sdp.list_it);
-	const long towrite = intmin(fd.compsize - sdp.file_pos, buf_end - buf_pos);
-	//	LOG_DEBUG("towrite: %d total size: %d, uncomp size: %d pos: %d", towrite,
-	// fd.compsize,fd.size, sdp.file_pos);
-	assert(towrite >= 0);
-	assert(fd.compsize > 0);  //.gz are always > 0
+	const size_t towrite = std::min<size_t>(fd.compsize - sdp.file_pos, buf_end - buf_pos);
 	if (towrite == 0) {
 		return 0;
 	}
