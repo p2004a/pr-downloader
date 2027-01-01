@@ -52,7 +52,6 @@ target_link_libraries(pr-downloader
         prd::minizip
         pr-base64
         pr-md5
-        pr-sha1
         7zip
         readerwriterqueue
         Threads::Threads
