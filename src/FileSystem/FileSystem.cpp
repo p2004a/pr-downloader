@@ -571,6 +571,13 @@ bool CFileSystem::validateSDP(const std::string& sdpPath)
 bool CFileSystem::extractEngine(const std::string& filename, const std::string& version,
                                 const std::string& platform)
 {
+	// Names like .. would place the engine outside of its own directory. Windows
+	// ignores dots and spaces at the end.
+	if (version.find_first_not_of(". ") == std::string::npos ||
+	    version.find('\0') != std::string::npos) {
+		LOG_ERROR("Invalid engine version '%s'", version.c_str());
+		return false;
+	}
 	const std::string output = getSpringDir() + PATH_DELIMITER + "engine" + PATH_DELIMITER +
 	                           platform + PATH_DELIMITER + CFileSystem::EscapeFilename(version);
 	if (!extract(filename, output)) {
