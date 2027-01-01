@@ -277,6 +277,8 @@ bool addDepends(std::list<IDownload*>& dls)
 				download_dep.push_back(dl);
 				dls_set.insert(dl->name);
 				dls_set.insert(dl->origin_name);
+			} else {
+				delete dl;
 			}
 		}
 	}
