@@ -44,6 +44,7 @@
 #include "Throttler.h"
 #include "Tracer.h"
 #include "Util.h"
+#include "pr-downloader.h"
 
 static size_t WriteMemoryCallback(void* contents, size_t size, size_t nmemb, void* userp)
 {
@@ -130,8 +131,20 @@ static std::string getRequestUrl(const std::string& search_url, const std::strin
 	return url + std::string("springname=") + CurlWrapper::EscapeUrl(name);
 }
 
-bool CHttpDownloader::ParseResult(const std::string& /*name*/, const std::string& json,
-                                  std::list<IDownload*>& res)
+// Reject unexpected categories (e.g. an engine for a map search, since engines
+// are extracted and executed). Unspecified searches accept categories we know
+// where to save.
+static bool isExpectedCategory(DownloadEnum::Category requested, DownloadEnum::Category cat)
+{
+	if (requested == DownloadEnum::CAT_NONE) {
+		return cat == DownloadEnum::CAT_MAP || cat == DownloadEnum::CAT_GAME ||
+		       isEngineDownload(cat);
+	}
+	return cat == requested || (isEngineDownload(requested) && cat == DownloadEnum::CAT_ENGINE);
+}
+
+bool CHttpDownloader::ParseResult(const std::string& /*name*/, DownloadEnum::Category requested_cat,
+                                  const std::string& json, std::list<IDownload*>& res)
 {
 	Json::Value result;  // will contains the root value after parsing.
 	Json::Reader reader;
@@ -162,19 +175,23 @@ bool CHttpDownloader::ParseResult(const std::string& /*name*/, const std::string
 			LOG_ERROR("No springname in result");
 			return false;
 		}
-		std::string filename = fileSystem->getSpringDir();
 		const std::string category = resfile["category"].asString();
+		const DownloadEnum::Category cat = DownloadEnum::getCatFromStr(category);
+		if (!isExpectedCategory(requested_cat, cat)) {
+			LOG_ERROR("Ignoring result with unexpected category %s", category.c_str());
+			continue;
+		}
+		std::string filename = fileSystem->getSpringDir();
 		const std::string springname = resfile["springname"].asString();
 		filename += PATH_DELIMITER;
 
-		if (category == "map") {
+		if (cat == DownloadEnum::CAT_MAP) {
 			filename += "maps";
-		} else if (category == "game") {
+		} else if (cat == DownloadEnum::CAT_GAME) {
 			filename += "games";
-		} else if (category.find("engine") == 0) {  // engine_windows, engine_linux, engine_macosx
+		} else {
 			filename += "engine";
-		} else
-			LOG_ERROR("Unknown Category %s", category.c_str());
+		}
 		filename += PATH_DELIMITER;
 
 		if ((!resfile["mirrors"].isArray()) || (!resfile["filename"].isString())) {
@@ -183,7 +200,6 @@ bool CHttpDownloader::ParseResult(const std::string& /*name*/, const std::string
 		}
 		filename.append(CFileSystem::EscapeFilename(resfile["filename"].asString()));
 
-		const DownloadEnum::Category cat = DownloadEnum::getCatFromStr(category);
 		IDownload* dl = new IDownload(filename, springname, cat);
 		const Json::Value mirrors = resfile["mirrors"];
 		for (Json::Value::ArrayIndex j = 0; j < mirrors.size(); j++) {
@@ -238,7 +254,7 @@ static bool searchUrl(const std::string& search_url, DownloadSearchItem& item,
 		return false;
 	}
 	std::list<IDownload*> found;
-	if (!CHttpDownloader::ParseResult(item.name, dlres, found)) {
+	if (!CHttpDownloader::ParseResult(item.name, item.category, dlres, found)) {
 		IDownloader::freeResult(found);
 		return false;
 	}

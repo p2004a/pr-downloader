@@ -125,3 +125,5 @@ extern void SetAbortDownloads(bool value);
  * return the platform dependant engine category
  */
 extern DownloadEnum::Category getPlatformEngineCat();
+
+extern bool isEngineDownload(DownloadEnum::Category cat);

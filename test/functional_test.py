@@ -23,6 +23,7 @@ from http import HTTPStatus
 from typing import cast, Callable, ClassVar, Generator, Iterable, Optional, BinaryIO
 import argparse
 import binascii
+import glob
 import gzip
 import hashlib
 import http.server
@@ -39,6 +40,7 @@ import threading
 import time
 import unittest
 import urllib.parse
+import zipfile
 
 
 class RapidFile:
@@ -475,6 +477,7 @@ class TestDownloading(unittest.TestCase):
                       maps: Iterable[str] = (),
                       games: Iterable[str] = (),
                       engines: Iterable[str] = (),
+                      any_category: Iterable[str] = (),
                       env: Optional[dict[str, str]] = None) -> tuple[int, str]:
         """Runs pr-downloader with springfiles and the hub on the test server.
 
@@ -495,6 +498,7 @@ class TestDownloading(unittest.TestCase):
                             ('--download-engine', engines)):
             for name in names:
                 dl_args.extend([flag, name])
+        dl_args.extend(any_category)
         res = subprocess.run([
             self.pr_downloader_path, '--filesystem-writepath', self.dest_root
         ] + dl_args,
@@ -1048,6 +1052,55 @@ class TestDownloading(unittest.TestCase):
         self.assertFalse(
             os.path.exists(
                 os.path.join(self.dest_root, 'maps', 'Comet Catcher 1.8.sd7')))
+
+    def test_search_ignores_other_categories(self) -> None:
+        contents = b'contents'
+        map_entry = self.hub_map('Comet Catcher 1.8', contents)
+        assert isinstance(map_entry, dict)
+        self.server.add_resolver(
+            json_resolver('/springfiles', [{
+                **map_entry, 'category': category
+            } for category in ('game', 'engine', 'engine_linux64', 'http',
+                               'unknown', '')], []))
+        self.server.add_resolver(
+            json_resolver('/hub/search', [map_entry], []))
+
+        with self.server.serve():
+            code, _ = self.call_download(maps=['Comet Catcher 1.8'])
+
+        self.assertEqual(code, 0)
+        self.assert_map('Comet Catcher 1.8', contents)
+        self.assertEqual(os.listdir(self.dest_root), ['maps'])
+
+    def test_engine_download(self) -> None:
+        self.rapid.add_repo('testrepo').add_archive('pkg').add_file(
+            'a.txt', b'a')
+        self.rapid.save(self.serving_root)
+        archive = io.BytesIO()
+        with zipfile.ZipFile(archive, 'w') as z:
+            z.writestr('spring', b'engine binary')
+        url = self.serve_file('files/engine.zip', archive.getvalue())
+        self.server.add_resolver(
+            json_resolver('/springfiles', [{
+                'category': 'engine',
+                'springname': 'Engine 105',
+                'version': '105',
+                'filename': 'engine.zip',
+                'md5': hashlib.md5(archive.getvalue()).hexdigest(),
+                'mirrors': [url],
+            }], []))
+        self.server.add_resolver(json_resolver('/hub/search', [], []))
+
+        for kwargs in ({'engines': ['105']}, {'any_category': ['Engine 105']}):
+            with self.subTest(kwargs), self.server.serve():
+                self.clear_dest_root()
+                code, _ = self.call_download(**kwargs)
+                self.assertEqual(code, 0)
+                self.assertEqual(
+                    len(
+                        glob.glob(
+                            os.path.join(self.dest_root, 'engine', '*', '105',
+                                         'spring'))), 1)
 
     def test_springfiles_hit_skips_hub(self) -> None:
         contents = b'on springfiles'
