@@ -691,6 +691,23 @@ class TestDownloading(unittest.TestCase):
         self.assertTrue(self.verify_downloaded_rapid('base:stable'))
         self.assertFalse(self.verify_downloaded_rapid('base:old_stable'))
 
+    def test_dependencies_cant_be_wildcards(self) -> None:
+        repo = self.rapid.add_repo('repo')
+        for i, depends in enumerate((['', ''], ['*'], ['rapid://'],
+                                     ['rapid://*'])):
+            archive = repo.add_archive(f'pkg{i}', depends=depends)
+            archive.add_file('a.txt', str(i).encode())
+        archive = repo.add_archive('other')
+        archive.add_file('a.txt', b'other')
+        self.rapid.save(self.serving_root)
+
+        with self.server.serve():
+            for i in range(4):
+                self.assertEqual(self.call_rapid_download(f'repo:pkg{i}'), 0)
+                self.assertTrue(self.verify_downloaded_rapid(f'repo:pkg{i}'))
+
+        self.assertFalse(self.verify_downloaded_rapid('repo:other'))
+
     def test_handle_multiple_rapid_tags_resolved(self) -> None:
         repo = self.rapid.add_repo('base')
         archive1 = repo.add_archive('stable', 'Stable')

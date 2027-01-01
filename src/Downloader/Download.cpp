@@ -41,6 +41,10 @@ bool IDownload::addMirror(const std::string& url)
 
 bool IDownload::addDepend(const std::string& depend)
 {
+	// Search matches these with every package there is.
+	if (depend.empty() || depend == "*" || depend == "rapid://" || depend == "rapid://*") {
+		return false;
+	}
 	this->depend.push_back(depend);
 	return true;
 }

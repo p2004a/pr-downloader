@@ -143,7 +143,6 @@ bool CRapidDownloader::search(std::list<IDownload*>& result,
 				                              item->category, IDownload::TYP_RAPID);
 				dl->addMirror(sdp.getShortName().c_str());
 				for (auto const& dep : sdp.getDepends()) {
-					assert(!dep.empty());
 					dl->addDepend(dep);
 				}
 				result.push_back(dl);
