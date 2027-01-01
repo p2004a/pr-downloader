@@ -126,8 +126,9 @@ bool CFileSystem::parseSdp(const std::string& filename, std::vector<FileData>& f
 	sdpmd5.Init();
 	while (true) {
 
-		if (!gzread(in, &length, 1)) {
-			if (gzeof(in)) {
+		const int ret = gzread(in, &length, 1);
+		if (ret != 1) {
+			if (ret == 0 && gzeof(in)) {
 				break;
 			}
 			LOG_ERROR("Unexpected eof in %s", filename.c_str());
@@ -135,8 +136,8 @@ bool CFileSystem::parseSdp(const std::string& filename, std::vector<FileData>& f
 			fclose(f);
 			return false;
 		}
-		if (!((gzread(in, &c_name, length)) && (gzread(in, &c_md5, 16)) &&
-		      (gzread(in, &c_crc32, 4)) && (gzread(in, &c_size, 4)))) {
+		if (length == 0 || gzread(in, &c_name, length) != length || gzread(in, &c_md5, 16) != 16 ||
+		    gzread(in, &c_crc32, 4) != 4 || gzread(in, &c_size, 4) != 4) {
 			LOG_ERROR("Error reading %s", filename.c_str());
 			gzclose(in);
 			fclose(f);

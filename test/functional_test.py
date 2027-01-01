@@ -790,16 +790,21 @@ class TestDownloading(unittest.TestCase):
     def test_sdp_corruption_fails(self) -> None:
         repo = self.rapid.add_repo('testrepo')
         archive = repo.add_archive('pkg:1')
-        file = archive.add_file('a.txt', b'a')
+        archive.add_file('a.txt', b'a')
         self.rapid.save(self.serving_root)
+        sdp = archive.get_contents()
 
-        with open(
-                os.path.join(self.serving_root, 'testrepo',
-                             archive.rapid_filename()), 'wb') as f:
-            f.write(b'asdiiada')
+        for name, contents in (('not gzip', b'asdiiada'),
+                               ('truncated', sdp[:-10]),
+                               ('bad checksum', sdp[:-8] + bytes(8))):
+            with open(
+                    os.path.join(self.serving_root, 'testrepo',
+                                 archive.rapid_filename()), 'wb') as f:
+                f.write(contents)
 
-        with self.server.serve():
-            self.assertNotEqual(self.call_rapid_download('testrepo:pkg:1'), 0)
+            with self.subTest(name), self.server.serve():
+                self.assertNotEqual(self.call_rapid_download('testrepo:pkg:1'),
+                                    0)
 
     def test_retries_server_issues(self) -> None:
         repo = self.rapid.add_repo('testrepo')
