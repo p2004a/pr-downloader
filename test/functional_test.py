@@ -485,7 +485,8 @@ class TestDownloading(unittest.TestCase):
                                  stdout=out,
                                  timeout=10,
                                  env=env)
-            if res.returncode == SANITIZER_EXIT_CODE:
+            # Negative when killed by a signal, e.g. by a failed assert.
+            if res.returncode < 0 or res.returncode == SANITIZER_EXIT_CODE:
                 out.seek(0)
                 self.fail(out.read().decode(errors='replace'))
             return res.returncode
@@ -528,6 +529,7 @@ class TestDownloading(unittest.TestCase):
         if self.keep_temp_files:
             print(output)
         self.assertNotEqual(res.returncode, SANITIZER_EXIT_CODE, msg=output)
+        self.assertGreaterEqual(res.returncode, 0, msg=output)
         return res.returncode, output
 
     def serve_file(self, subpath: str, contents: bytes) -> str:
