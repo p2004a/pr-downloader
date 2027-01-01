@@ -19,6 +19,7 @@
 #include <filesystem>
 #include <limits>
 #include <memory>
+#include <new>
 #include <stdlib.h>
 #include <string.h>
 #include <string>
@@ -612,20 +613,19 @@ bool CFileSystem::isSafeRelativePath(const std::string& name)
 }
 
 bool CFileSystem::extract(const std::string& filename, const std::string& dstdir, bool overwrite)
-{
+try {
 	LOG_INFO("Extracting %s to %s", filename.c_str(), dstdir.c_str());
 	const int len = filename.length();
-	IArchive* archive;
+	std::unique_ptr<IArchive> archive;
 	if ((len > 4) && (filename.compare(len - 3, 3, ".7z") == 0)) {
-		archive = new CSevenZipArchive(filename);
+		archive = std::make_unique<CSevenZipArchive>(filename);
 	} else {
-		archive = new CZipArchive(filename);
+		archive = std::make_unique<CZipArchive>(filename);
 	}
 
 	const unsigned int num = archive->NumFiles();
 	if (num <= 0) {
 		LOG_WARN("Empty archive:  %s", filename.c_str());
-		delete archive;
 		return false;
 	}
 	std::vector<unsigned char> buf;
@@ -636,12 +636,10 @@ bool CFileSystem::extract(const std::string& filename, const std::string& dstdir
 		archive->FileInfo(i, name, size, mode);
 		if (!isSafeRelativePath(name)) {
 			LOG_ERROR("Unsafe path in archive %s: %s", filename.c_str(), name.c_str());
-			delete archive;
 			return false;
 		}
 		if (!archive->GetFile(i, buf)) {
 			LOG_ERROR("Error extracting %s from %s", name.c_str(), filename.c_str());
-			delete archive;
 			return false;
 		}
 #ifdef _WIN32
@@ -674,7 +672,6 @@ bool CFileSystem::extract(const std::string& filename, const std::string& dstdir
 		FILE* f = propen(tmp, "wb+");
 		if (f == nullptr) {
 			LOG_ERROR("Error creating %s", tmp.c_str());
-			delete archive;
 			return false;
 		}
 		int res = 1;
@@ -687,14 +684,15 @@ bool CFileSystem::extract(const std::string& filename, const std::string& dstdir
 			const int err = ferror(f);
 			LOG_ERROR("fwrite(%s): %d %s", name.c_str(), err, strerror(err));
 			fclose(f);
-			delete archive;
 			return false;
 		}
 		fclose(f);
 	}
-	delete archive;
 	LOG_INFO("done");
 	return true;
+} catch (const std::bad_alloc&) {
+	LOG_ERROR("Not enough memory to extract %s", filename.c_str());
+	return false;
 }
 
 bool CFileSystem::Rename(const std::string& source, const std::string& destination)

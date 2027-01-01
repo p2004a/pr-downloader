@@ -16,11 +16,6 @@ CZipArchive::CZipArchive(const std::string& archiveName)
 		return;
 	}
 
-	unz_global_info64 globalZipInfo{};
-	if (unzGetGlobalInfo64(zip, &globalZipInfo) == UNZ_OK) {
-		fileData.reserve(globalZipInfo.number_entry);
-	}
-
 	// We need to map file positions to speed up opening later
 	for (int ret = unzGoToFirstFile(zip); ret == UNZ_OK; ret = unzGoToNextFile(zip)) {
 		unz_file_info info;
