@@ -196,11 +196,14 @@ static bool OpenNextFile(CSdp& sdp)
 	}
 
 	// get next file + open it
-	while (!sdp.list_it->download) {
+	while (sdp.list_it != sdp.files.end() && !sdp.list_it->download) {
 		// LOG_ERROR("next file");
 		sdp.list_it++;
 	}
-	assert(sdp.list_it != sdp.files.end());
+	if (sdp.list_it == sdp.files.end()) {
+		LOG_ERROR("Streamer sent more files than requested");
+		return false;
+	}
 
 	HashMD5 fileMd5;
 	FileData& fd = *(sdp.list_it);
