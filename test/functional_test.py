@@ -1145,6 +1145,22 @@ class TestDownloading(unittest.TestCase):
                             os.path.join(self.dest_root, 'engine', '*', '105',
                                          'spring'))), 1)
 
+    def test_broken_engine_archive_fails(self) -> None:
+        url = self.serve_file('files/engine.zip', b'not an archive')
+        self.server.add_resolver(
+            json_resolver('/springfiles', [{
+                'category': 'engine',
+                'springname': 'Engine 105',
+                'version': '105',
+                'filename': 'engine.zip',
+                'mirrors': [url],
+            }], []))
+
+        with self.server.serve():
+            code, _ = self.call_download(engines=['105'])
+
+        self.assertNotEqual(code, 0)
+
     def test_springfiles_hit_skips_hub(self) -> None:
         contents = b'on springfiles'
         url = self.serve_file('files/maps/Comet Catcher 1.8.sd7', contents)

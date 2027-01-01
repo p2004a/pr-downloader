@@ -807,5 +807,6 @@ abort:
 			data->curlw = nullptr;
 		}
 	}
-	return !aborted;
+	// Worker I/O or verification for the last files can fail during finish().
+	return !aborted && !abort_download;
 }
